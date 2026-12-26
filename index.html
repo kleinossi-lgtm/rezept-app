@@ -317,6 +317,13 @@ function render(){
  $('#empty').hidden=!!pack||own.recipes.length>0;
 }
 let urls=[];
+function marked(src,f){
+ const {text,marks}=scale(src,f);
+ const ins=[...marks.map(([a,b])=>({a,b})),...spoonNotes(text).map(n=>({a:n.i,b:n.i,note:n.note}))].sort((x,y)=>x.a-y.a||x.b-y.b);
+ const parts=[];let p=0;
+ for(const i of ins){parts.push(text.slice(p,i.a),i.note?el('b',{class:'g'},i.note):el('b',{class:'sc'},text.slice(i.a,i.b)));p=i.b;}
+ parts.push(text.slice(p));return parts;
+}
 function show(id){
  const r=ALL.find(x=>x.id===id); if(!r){location.hash='';return;}
  urls.forEach(URL.revokeObjectURL);urls=[];
@@ -330,11 +337,9 @@ function show(id){
  const inp=el('input',{type:'number',min:base?'1':'0.1',step:base?'1':'0.25',value:base?base.n:1,class:'num','aria-label':base?base.w:'Faktor'});
  const draw=()=>{
    let v=parseFloat(inp.value.replace(',','.'));if(!(v>0))return;const f=base?v/base.n:v;
-   const {text,marks}=scale(r.x,f);
-   const ins=[...marks.map(([a,b])=>({a,b})),...spoonNotes(text).map(n=>({a:n.i,b:n.i,note:n.note}))].sort((x,y)=>x.a-y.a||x.b-y.b);
-   const parts=[];let p=0;
-   for(const i of ins){parts.push(text.slice(p,i.a),i.note?el('b',{class:'g'},i.note):el('b',{class:'sc'},text.slice(i.a,i.b)));p=i.b;}
-   parts.push(text.slice(p));body.replaceChildren(...parts);
+   /* Web-Adressen werden nicht umgerechnet, sondern als anklickbare Links gezeigt */
+   const parts=r.x.split(/(https?:\/\/[^\s<>"]+)/).flatMap((s,i)=>i%2?[el('a',{href:s,target:'_blank',rel:'noopener noreferrer'},s)]:marked(s,f));
+   body.replaceChildren(...parts);
    info.textContent=Math.abs(f-1)<1e-9?'Originalmengen.':'Umgerechnet ×'+String(Math.round(f*100)/100).replace('.',',')+' (markiert). Garzeiten, Temperaturen und Formgröße bleiben gleich; falsch erkannte Mengen bitte am Original prüfen.';
  };
  const step=d=>{const v=(parseFloat(inp.value)||1)+d;inp.value=Math.max(base?1:0.25,v);draw();};
